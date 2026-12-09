@@ -1,0 +1,29 @@
+# Render Blueprint for the BuildFlow API (the orchestrator needs a long-running process,
+# so it is deployed as a regular web service, not as serverless functions).
+services:
+  - type: web
+    name: buildflow-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build -w @buildflow/server
+    startCommand: node apps/server/dist/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      # Your Vercel URL, e.g. https://buildflow.vercel.app (comma-separate several origins).
+      - key: CORS_ORIGIN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash-lite
+      - key: GEMINI_RPM
+        value: "8"
+      - key: DEFAULT_AGENT_MODE
+        value: mock
+      # Free instances have an ephemeral filesystem: runs survive process restarts but not
+      # redeploys/instance replacement. On a paid plan, attach a disk and point DATA_DIR at it
+      # (e.g. mountPath /var/data -> DATA_DIR=/var/data).
+      - key: DATA_DIR
+        value: ./data
