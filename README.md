@@ -157,7 +157,7 @@ Deploy the backend first, because the frontend needs its URL.
 3. Wait for the deploy, then open `https://<service>.onrender.com/api/health`. It should return `{"ok":true}`.
 
 **2. Frontend on Vercel**
-1. In Vercel, choose **Add New → Project** and import the repo. Leave **Root Directory** as the repo root; the root `vercel.json` installs and builds only the web app and sets the SPA rewrites.
+1. In Vercel, choose **Add New → Project**, import the repo and set **Root Directory** to `apps/web`. Keep "Include files outside the root directory in the Build Step" enabled (the default). `apps/web/vercel.json` installs only the web workspace from the repo root, builds to `apps/web/dist` and sets the SPA rewrites.
 2. Add the environment variable `VITE_API_URL=https://<service>.onrender.com`, with no trailing slash, then deploy.
 
 **3. Connect them**
