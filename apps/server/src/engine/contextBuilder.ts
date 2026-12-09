@@ -32,21 +32,51 @@ function readArtifacts(
 }
 
 /**
- * Blackboard-style agent communication: a task sees its direct dependencies' summaries and
- * files (within a budget) plus a manifest of everything else produced so far in the run.
+ * All ancestors of `task` in breadth-first order: direct dependencies first, then theirs, and
+ * so on. Nearest-first ordering gives direct inputs priority within the context budget.
+ */
+export function ancestorsByDistance(tasks: readonly TaskDTO[], task: TaskDTO): { task: TaskDTO; direct: boolean }[] {
+  const byKey = new Map(tasks.map((t) => [t.key, t]));
+  const seen = new Set<string>();
+  const result: { task: TaskDTO; direct: boolean }[] = [];
+  let frontier = task.dependsOn;
+  let direct = true;
+  while (frontier.length > 0) {
+    const next: string[] = [];
+    for (const key of frontier) {
+      const ancestor = byKey.get(key);
+      if (!ancestor || seen.has(key)) continue;
+      seen.add(key);
+      result.push({ task: ancestor, direct });
+      next.push(...ancestor.dependsOn);
+    }
+    frontier = next;
+    direct = false;
+  }
+  return result;
+}
+
+/**
+ * Blackboard-style agent communication: a task sees the summaries and files of every task it
+ * depends on, directly or transitively (nearest first, within a budget), plus a manifest of
+ * everything else produced so far in the run.
+ *
+ * Transitive context matters: e.g. the backend depends on the database design, which depends
+ * on the architecture. With direct inputs only, the backend never sees the API contract and
+ * invents its own endpoints, breaking the frontend that did follow the contract.
  */
 export function buildTaskContext(workspace: Workspace, runId: string, tasks: readonly TaskDTO[], task: TaskDTO) {
-  const byKey = new Map(tasks.map((t) => [t.key, t]));
   const budget = { remaining: CONTEXT_BUDGET.upstreamTotalChars };
   const included = new Set<string>();
 
-  const upstream: UpstreamContext[] = task.dependsOn.map((key) => {
-    const dep = byKey.get(key)!;
+  const upstream: UpstreamContext[] = ancestorsByDistance(tasks, task).map(({ task: dep, direct }) => {
+    const relation = direct ? 'direct' : 'transitive';
     if (dep.status === 'SKIPPED') {
       return {
         key: dep.key,
         name: dep.name,
         agentType: dep.agentType,
+        relation,
         status: 'SKIPPED',
         summary: null,
         notes: [],
@@ -60,6 +90,7 @@ export function buildTaskContext(workspace: Workspace, runId: string, tasks: rea
       key: dep.key,
       name: dep.name,
       agentType: dep.agentType,
+      relation,
       status: 'SUCCEEDED',
       summary: dep.output?.summary ?? null,
       notes: dep.output?.notes ?? [],

@@ -26,7 +26,7 @@ You describe a software project, for example *"Build an expense management appli
 | Execution state | Explicit run and task **state machines** (`engine/stateMachine.ts`); every transition is one SQLite transaction |
 | Checkpointing | SQLite is the checkpoint. After a crash or restart, interrupted attempts are re-queued and backoff timers re-armed (`Orchestrator.recover`) |
 | Human intervention | Plan review/edit/approval, approval gates (approve or reject with feedback), and manual retry, skip or output on failed tasks; pause, resume, cancel |
-| Agent communication | Blackboard pattern: downstream agents receive upstream summaries and files within a context budget (`engine/contextBuilder.ts`) |
+| Agent communication | Blackboard pattern: each agent receives the summaries and files of all its direct and transitive upstream tasks, nearest first, within a context budget (`engine/contextBuilder.ts`) |
 | Final report | Critical path, peak concurrency, parallel speedup, attempts and retries, tokens, human interventions and verdict, as JSON or Markdown (`report/report.ts`) |
 
 The design is explained in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**, including the state diagrams, the scheduling and race-freedom argument, recovery semantics, and the path to scaling out.
@@ -79,7 +79,7 @@ Free-tier quotas are small. A run makes about 8 LLM calls (planner plus 7 agents
 | Command | What it does |
 |---|---|
 | `npm run dev` | API (tsx watch) and dashboard (Vite) together |
-| `npm test` | Server test suite (Vitest): 98 tests, including crash recovery and SSE |
+| `npm test` | Server test suite (Vitest): 99 tests, including crash recovery and SSE |
 | `npm run typecheck` | Strict TypeScript across shared, server and web |
 | `npm run build` | Bundles the server (`apps/server/dist`) and builds the web app (`apps/web/dist`) |
 | `npm start` | Runs the built server |

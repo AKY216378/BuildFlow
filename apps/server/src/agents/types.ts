@@ -6,11 +6,13 @@ export interface UpstreamArtifact {
   truncated: boolean;
 }
 
-/** Output of a direct dependency, handed to the downstream agent (blackboard pattern). */
+/** Output of an upstream task, handed to the downstream agent (blackboard pattern). */
 export interface UpstreamContext {
   key: string;
   name: string;
   agentType: AgentType;
+  /** `direct`: listed in dependsOn; `transitive`: an earlier stage further up the DAG. */
+  relation: 'direct' | 'transitive';
   status: 'SUCCEEDED' | 'SKIPPED';
   summary: string | null;
   notes: string[];

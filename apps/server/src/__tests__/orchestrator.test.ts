@@ -117,11 +117,35 @@ describe('scheduling', () => {
     const runId = await h.startRun();
     await h.waitForRun(runId, 'COMPLETED');
     const joinCtx = runner.callsFor('d_task')[0]!;
-    expect(joinCtx.upstream.map((u) => u.key)).toEqual(['b_task', 'c_task']);
+    // Direct dependencies first, then transitive ancestors (each once, even via two paths).
+    expect(joinCtx.upstream.map((u) => [u.key, u.relation])).toEqual([
+      ['b_task', 'direct'],
+      ['c_task', 'direct'],
+      ['a_task', 'transitive'],
+    ]);
     expect(joinCtx.upstream[0]!.summary).toBe('b_task done');
     expect(joinCtx.upstream[0]!.artifacts[0]).toMatchObject({ path: 'b_task/out.md', content: '# b_task done' });
-    expect(joinCtx.artifactManifest).toContain('a_task/out.md');
+    expect(joinCtx.artifactManifest).toEqual([]);
+    // Siblings that are not ancestors only appear in the manifest.
+    expect(runner.callsFor('b_task')[0]!.artifactManifest).toEqual([]);
     expect(h.workspace.listArtifacts(runId)).toHaveLength(4);
+  });
+
+  it('gives agents the files of transitive ancestors (e.g. backend sees the architecture API contract)', async () => {
+    const runner = new ScriptedRunner(5).on('architecture_design', async () => ({
+      output: { summary: 'contract', artifacts: [{ path: 'api-contract.md', content: 'GET /api/budgets' }], notes: [] },
+    }));
+    h = createHarness({ runner, plan: TEMPLATE_PLAN });
+    const runId = await h.startRun();
+    await h.waitForTask(runId, 'final_verification', 'AWAITING_APPROVAL');
+    const backendCtx = runner.callsFor('backend_development')[0]!;
+    // backend -> database_design -> architecture_design: the contract is two hops away.
+    const architecture = backendCtx.upstream.find((u) => u.key === 'architecture_design')!;
+    expect(architecture.relation).toBe('transitive');
+    expect(architecture.artifacts[0]).toMatchObject({ path: 'architecture_design/api-contract.md', content: 'GET /api/budgets' });
+    expect(backendCtx.upstream[0]!.key).toBe('database_design');
+    // frontend_development is a parallel sibling, not an ancestor: manifest only.
+    expect(backendCtx.upstream.some((u) => u.key === 'frontend_development')).toBe(false);
   });
 });
 

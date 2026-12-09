@@ -166,8 +166,8 @@ flowchart LR
 - One generic `LlmAgentRunner` is specialised by role profiles (`agents/profiles.ts`). There are seven roles: requirements analyst, architect, database designer, backend developer, frontend developer, test engineer and reviewer. Adding a role means adding a profile, not a class.
 - Agents communicate through a **blackboard** owned by the orchestrator (`engine/contextBuilder.ts`). A task receives:
   - the project brief and plan summary;
-  - each direct dependency's summary, notes and file contents, within a 60k-character budget (12k per file);
-  - a manifest of all other files in the run;
+  - the summary, notes and file contents of **every task it depends on, directly or transitively**, nearest first, within a 60k-character budget (12k per file). Transitive context matters: the backend depends on the database design, which depends on the architecture. With direct inputs only, a real Gemini run showed the backend never saw the API contract and invented its own routes, while the frontend (a direct child of the architecture) followed it. The reviewer agent flagged the mismatch;
+  - a manifest of all other files in the run (e.g. outputs of parallel siblings);
   - human feedback plus its own previous output when revising after a rejection;
   - the previous attempt's error, when retrying.
 - Output is structured JSON (`summary`, `artifacts[]`, `notes[]`, and `verdict` for the reviewer). It is requested through Gemini's `responseJsonSchema` and validated again with zod.

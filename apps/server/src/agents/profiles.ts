@@ -53,7 +53,8 @@ export const AGENT_PROFILES: Record<AgentType, AgentProfile> = {
     mission: 'Implement the backend API exactly as specified by the upstream contract and schema.',
     deliverables: ['Source files for the API server (entry point, routes, data access, validation)', 'README section on how to run it'],
     guidelines: [
-      'Follow the API contract and schema from upstream outputs; do not invent endpoints.',
+      'Implement every endpoint in the API contract with the exact paths, methods and payloads; do not invent or rename endpoints.',
+      'Use the table and column names from the database schema.',
       'Validate inputs and return consistent error shapes.',
       'Keep files focused; complete, runnable code rather than pseudo-code.',
     ],
@@ -114,7 +115,7 @@ export function agentOutputJsonSchema(requiresVerdict: boolean): Record<string, 
         type: 'object',
         properties: {
           path: { type: 'string', description: 'Relative file path, e.g. "src/server.ts". No "..", no leading "/".' },
-          content: { type: 'string', description: 'Full file content.' },
+          content: { type: 'string', description: 'Full file content, normally formatted with line breaks (never minified).' },
         },
         required: ['path', 'content'],
       },

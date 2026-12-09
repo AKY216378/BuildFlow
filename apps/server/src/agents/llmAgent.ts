@@ -22,7 +22,8 @@ export function buildAgentSystemPrompt(ctx: AgentContext): string {
     '',
     'Guidelines:',
     ...profile.guidelines.map((g) => `- ${g}`),
-    '- Build on the upstream outputs you are given; stay consistent with their decisions and naming.',
+    '- Build on the upstream outputs you are given; stay consistent with their decisions, names, paths and payloads.',
+    '- Write every file as normally formatted source/markdown with real line breaks and indentation. Never minify or put a file on a single line.',
     `- Produce at most ${MAX_FILES_PER_RESPONSE} files. Keep each file focused (well under 400 lines).`,
     '- File paths are relative to your own task folder (e.g. "src/server.ts"), never absolute, never containing "..".',
     '',
@@ -38,7 +39,8 @@ export function buildAgentUserPrompt(ctx: AgentContext): string {
 
   if (ctx.upstream.length > 0) {
     const parts = ctx.upstream.map((u) => {
-      const header = `### ${u.name} (\`${u.key}\`, ${AGENT_LABELS[u.agentType]})`;
+      const relation = u.relation === 'direct' ? 'direct dependency' : 'earlier stage';
+      const header = `### ${u.name} (\`${u.key}\`, ${AGENT_LABELS[u.agentType]}, ${relation})`;
       if (u.status === 'SKIPPED') {
         return `${header}\nThis task was SKIPPED by a human operator. Make reasonable assumptions for anything it would have produced.`;
       }
@@ -47,7 +49,7 @@ export function buildAgentUserPrompt(ctx: AgentContext): string {
       const files = u.artifacts.length > 0 ? `\n\n${renderArtifacts(u.artifacts)}` : '';
       return `${header}\nSummary${source}:\n${u.summary ?? '(none)'}${notes}${files}`;
     });
-    sections.push(`## Outputs of the tasks you depend on\n\n${parts.join('\n\n')}`);
+    sections.push(`## Outputs of earlier tasks (direct dependencies first)\n\n${parts.join('\n\n')}`);
   }
 
   if (ctx.artifactManifest.length > 0) {
