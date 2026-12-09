@@ -1,0 +1,28 @@
+{
+  "name": "buildflow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BuildFlow - AI agent workflow orchestrator (DAG scheduling, retries, checkpointing, human-in-the-loop)",
+  "engines": {
+    "node": ">=20.12.0"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c blue,magenta \"npm run dev -w @buildflow/server\" \"npm run dev -w @buildflow/web\"",
+    "build": "npm run build -w @buildflow/server && npm run build -w @buildflow/web",
+    "start": "npm run start -w @buildflow/server",
+    "test": "npm run test -w @buildflow/server",
+    "typecheck": "npm run typecheck -w @buildflow/shared && npm run typecheck -w @buildflow/server && npm run typecheck -w @buildflow/web"
+  },
+  "overrides": {
+    "light-my-request": "6.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "concurrently": "^9.2.1",
+    "typescript": "~5.9.3"
+  }
+}
