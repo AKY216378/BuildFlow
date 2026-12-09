@@ -225,7 +225,11 @@ export interface RunReport {
   };
   criticalPath: { taskKeys: string[]; durationMs: number };
   peakConcurrency: number;
+  /** Sum of every task's active (attempt) time. */
   sumTaskMs: number;
+  /** Time during which at least one task was executing (excludes waiting for humans/backoff). */
+  busyMs: number;
+  /** sumTaskMs / busyMs: average number of tasks executing in parallel while work was happening. */
   parallelSpeedup: number | null;
   humanInterventions: HumanIntervention[];
   verdict: Verdict | null;
