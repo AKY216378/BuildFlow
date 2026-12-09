@@ -16,7 +16,7 @@ const EnvSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
   GEMINI_API_KEY: optionalString,
-  GEMINI_MODEL: z.string().default('gemini-2.5-flash-lite'),
+  GEMINI_MODEL: z.string().default('gemini-3.1-flash-lite'),
   GEMINI_RPM: z.coerce.number().positive().default(8),
   GEMINI_TIMEOUT_MS: z.coerce.number().int().positive().default(120_000),
 
