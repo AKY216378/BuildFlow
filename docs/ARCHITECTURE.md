@@ -135,7 +135,7 @@ Independent branches keep running when a task fails. Only that task's descendant
   - re-arms `RETRY_WAIT` timers for the time remaining until `nextRetryAt`;
   - emits `run.recovered` and resumes scheduling for `RUNNING` runs.
 - **Execution semantics are at-least-once per task.** Writes are idempotent: each task owns `workspace/<runId>/<taskKey>/`, and a re-execution replaces the whole directory. A crash between writing files and committing the status can therefore at worst re-run that one task.
-- The same path handles `SIGTERM` on deploys. `shutdown()` stops in-memory work without writing anything, and the next process resumes.
+- The same path handles `SIGTERM` on deploys. `shutdown()` stops in-memory work without writing anything, and the next process resumes, provided `DATA_DIR` is on persistent storage. On hosts with an ephemeral filesystem, such as Render's free tier, a restart starts from an empty database.
 - This is verified by integration tests (`__tests__/orchestrator.test.ts › checkpointing and crash recovery`) and by a manual hard-`kill` of the production server mid-run.
 
 ## 6. Planner pipeline

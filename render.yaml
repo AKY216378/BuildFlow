@@ -22,8 +22,9 @@ services:
         value: "8"
       - key: DEFAULT_AGENT_MODE
         value: mock
-      # Free instances have an ephemeral filesystem: runs survive process restarts but not
-      # redeploys/instance replacement. On a paid plan, attach a disk and point DATA_DIR at it
-      # (e.g. mountPath /var/data -> DATA_DIR=/var/data).
+      # Free instances have an ephemeral filesystem: the SQLite DB and workspaces are wiped
+      # whenever the service restarts, redeploys or spins down after ~15 idle minutes.
+      # For durable runs (and crash recovery across restarts) use a paid instance with a
+      # persistent disk: mountPath /var/data and DATA_DIR=/var/data.
       - key: DATA_DIR
         value: ./data

@@ -147,17 +147,27 @@ docs/             architecture notes and screenshots
 
 The orchestrator is a **long-running process**: it holds timers and in-flight agent calls, keeps an embedded database and streams SSE. It therefore runs on a normal Node host. The static dashboard runs on Vercel.
 
-**Backend on Render**
-1. Create a Render Blueprint from this repo; it uses `render.yaml`.
-2. Set `CORS_ORIGIN` to your Vercel URL and, optionally, `GEMINI_API_KEY`.
-3. The health check is `/api/health`.
+Deploy the backend first, because the frontend needs its URL.
 
-Render free instances sleep when idle and have an ephemeral disk. Runs survive process restarts (checkpoint recovery), but not instance replacement. Attach a disk and set `DATA_DIR` for durable storage.
+**1. Backend on Render**
+1. In Render, choose **New → Blueprint** and select this repo. Render reads `render.yaml`, which sets the build and start commands, Node 20 and the `/api/health` check.
+2. When prompted, fill in:
+   - `CORS_ORIGIN`: leave a placeholder (e.g. `https://example.com`) until you know the Vercel URL;
+   - `GEMINI_API_KEY`: optional; see the note below.
+3. Wait for the deploy, then open `https://<service>.onrender.com/api/health`. It should return `{"ok":true}`.
 
-**Frontend on Vercel**
-1. Import the repo and set **Root Directory** to `apps/web`. Vercel installs the npm workspace from the repo root.
-2. Add the environment variable `VITE_API_URL=https://<your-render-service>.onrender.com`.
-3. `apps/web/vercel.json` already configures the Vite build and SPA rewrites.
+**2. Frontend on Vercel**
+1. In Vercel, choose **Add New → Project** and import the repo. Leave **Root Directory** as the repo root; the root `vercel.json` installs and builds only the web app and sets the SPA rewrites.
+2. Add the environment variable `VITE_API_URL=https://<service>.onrender.com`, with no trailing slash, then deploy.
+
+**3. Connect them**
+1. In Render, set `CORS_ORIGIN` to your Vercel URL, e.g. `https://buildflow.vercel.app`. Comma-separate several URLs if you also want preview deployments.
+2. Save; Render restarts the service with the new value.
+
+**Things to know about the free tiers**
+- **Ephemeral storage.** Render free instances wipe the SQLite database and generated files whenever the service restarts, redeploys or spins down after about 15 idle minutes. For durable runs, and crash recovery across restarts, use a paid instance with a persistent disk mounted at `/var/data` and set `DATA_DIR=/var/data`.
+- **Cold starts.** The first request after a spin-down takes up to about a minute.
+- **No authentication.** If you set `GEMINI_API_KEY` on a public deployment, anyone with the URL can spend your Gemini quota. Mock mode works without a key and is enough for a demo.
 
 ## Design decisions and trade-offs
 
