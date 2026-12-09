@@ -217,7 +217,8 @@ export function criticalPath(
     prev.set(key, bestDep);
   }
   let end = order[0]!;
-  for (const key of order) if (finish.get(key)! > finish.get(end)!) end = key;
+  // `>=`: on ties prefer the node later in topological order, i.e. the longer chain.
+  for (const key of order) if (finish.get(key)! >= finish.get(end)!) end = key;
   const keys: string[] = [];
   for (let cur: string | null = end; cur !== null; cur = prev.get(cur) ?? null) keys.unshift(cur);
   return { keys, duration: finish.get(end)! };
